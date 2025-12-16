@@ -1,6 +1,7 @@
 from models.AppointmentModel import AppointmentModel
-from PyQt6.QtWidgets import QMessageBox
-from datetime import datetime
+from PyQt6.QtWidgets import QMessageBox, QDialog, QVBoxLayout, QLabel, QTextEdit, QDialogButtonBox
+from PyQt6.QtCore import QDate, QTime, Qt
+import traceback
 
 
 class ReceptionistController:
@@ -10,540 +11,272 @@ class ReceptionistController:
         self.setup_connections()
 
     def setup_connections(self):
-        """Setup signal connections"""
-        pass
+        if hasattr(self.view, 'input_doctor'):
+            self.view.input_doctor.currentIndexChanged.connect(self.update_available_time_slots)
+        if hasattr(self.view, 'input_appt_date'):
+            self.view.input_appt_date.dateChanged.connect(self.update_available_time_slots)
+        if hasattr(self.view, 'input_birthdate') and hasattr(self.view, 'input_age'):
+            self.view.input_birthdate.dateChanged.connect(self.sync_age_from_birthdate)
+            self.view.input_age.valueChanged.connect(self.sync_birthdate_from_age)
+
+    def sync_age_from_birthdate(self):
+        try:
+            birth_date = self.view.input_birthdate.date()
+            current_date = QDate.currentDate()
+            age = current_date.year() - birth_date.year()
+            if (current_date.month(), current_date.day()) < (birth_date.month(), birth_date.day()): age -= 1
+            self.view.input_age.blockSignals(True)
+            self.view.input_age.setValue(max(0, age))
+            self.view.input_age.blockSignals(False)
+        except:
+            pass
+
+    def sync_birthdate_from_age(self):
+        try:
+            age = self.view.input_age.value()
+            current_date = QDate.currentDate()
+            new_date = QDate(current_date.year() - age, self.view.input_birthdate.date().month(),
+                             self.view.input_birthdate.date().day())
+            self.view.input_birthdate.blockSignals(True)
+            self.view.input_birthdate.setDate(new_date)
+            self.view.input_birthdate.blockSignals(False)
+        except:
+            pass
 
     def load_doctors(self):
-        """Load doctors from database and populate dropdown"""
         try:
             doctors = self.model.get_doctors_list()
-
-            if not hasattr(self.view, 'input_doctor'):
-                print("Warning: input_doctor not initialized yet")
-                return
-
-            if doctors:
-                self.view.input_doctor.clear()
-                self.view.input_doctor.addItem("Select Doctor", None)
-
-                for doctor_id, doctor_name, specialization in doctors:
-                    display_text = f"Dr. {doctor_name}"
-                    if specialization:
-                        display_text += f" - {specialization}"
-                    self.view.input_doctor.addItem(display_text, doctor_id)
-
-                print(f"Loaded {len(doctors)} doctors into dropdown")
-            else:
-                print("No doctors found in database")
-                self.view.input_doctor.clear()
-                self.view.input_doctor.addItem("No doctors available", None)
-        except Exception as e:
-            print(f"Error in load_doctors: {e}")
-            import traceback
-            traceback.print_exc()
+            self.view.input_doctor.clear()
+            self.view.input_doctor.addItem("Select Doctor", None)
+            for doctor in doctors:
+                self.view.input_doctor.addItem(
+                    f"Dr. {doctor['first_name']} {doctor['last_name']} - {doctor['specialization']}",
+                    doctor['doctor_id'])
+            self.update_available_time_slots()
+        except:
+            pass
 
     def load_appointment_types(self):
-        """Load appointment types from database and populate dropdown"""
         try:
             types = self.model.get_appointment_types()
+            self.view.input_appt_type.clear()
+            self.view.input_appt_type.addItem("Select Type", None)
+            for t in types: self.view.input_appt_type.addItem(t['type_name'], t)
+        except:
+            pass
 
-            if not hasattr(self.view, 'input_appt_type'):
-                print("Warning: input_appt_type not initialized yet")
-                return
-
-            if types:
-                self.view.input_appt_type.clear()
-                self.view.input_appt_type.addItem("Select Type", None)
-
-                for type_id, type_name, description, duration in types:
-                    display_text = type_name
-                    if duration:
-                        display_text += f" ({duration} mins)"
-
-                    type_data = {
-                        'id': type_id,
-                        'duration': duration if duration else 60
-                    }
-                    self.view.input_appt_type.addItem(display_text, type_data)
-
-                print(f"Loaded {len(types)} appointment types into dropdown")
-            else:
-                print("No appointment types found in database")
-        except Exception as e:
-            print(f"Error in load_appointment_types: {e}")
-            import traceback
-            traceback.print_exc()
-
-    @property
-    def submit_appointment(self):
-        """Handle appointment submission"""
+    def update_available_time_slots(self):
         try:
-            firstname = self.view.input_firstname.text().strip()
-            middlename = self.view.input_middlename.text().strip()
-            lastname = self.view.input_lastname.text().strip()
-            age = self.view.input_age.text().strip()
-            birthdate = self.view.input_birthdate.date().toString("yyyy-MM-dd")
-            gender = self.view.input_gender.currentText()
-            phone = self.view.input_phone.text().strip()
-            email = self.view.input_email.text().strip()
-            address = self.view.input_address.text().strip()
-
-            appt_date = self.view.input_appt_date.date().toString("yyyy-MM-dd")
-            start_time = self.view.input_appt_time_start.time().toString("HH:mm:ss")
-            end_time = self.view.input_appt_time_end.time().toString("HH:mm:ss")
-
             doctor_id = self.view.input_doctor.currentData()
-            doctor_name = self.view.input_doctor.currentText()
+            q_date = self.view.input_appt_date.date()
+            selected_date_str = q_date.toString("yyyy-MM-dd")
+            self.view.input_time_slot.clear()
+            self.view.input_time_slot.addItem("Select Time Slot", None)
 
-            appt_type_data = self.view.input_appt_type.currentData()
-            if appt_type_data and isinstance(appt_type_data, dict):
-                appt_type_id = appt_type_data.get('id')
-            else:
-                appt_type_id = None
-            appt_type_name = self.view.input_appt_type.currentText()
+            all_slots = self.model.get_time_slots()
+            booked_slots = self.model.get_booked_time_slots(doctor_id, selected_date_str) if doctor_id else []
+            booked_ids = [b['time_slot_id'] for b in booked_slots]
 
-            concern = self.view.input_concern.toPlainText().strip()
+            current_date, current_time = QDate.currentDate(), QTime.currentTime()
+            is_today = (q_date == current_date)
 
-            if not self.validate_form(firstname, lastname, age, phone, address,
-                                      gender, doctor_id, appt_type_id, concern,
-                                      start_time, end_time):
-                return False
-
-            conflict = self.model.check_appointment_conflict(
-                doctor_id, appt_date, start_time, end_time
-            )
-
-            if conflict:
-                conflict_time = f"{conflict['start_time']} - {conflict['end_time']}"
-                QMessageBox.warning(
-                    self.view,
-                    "Time Conflict",
-                    f"This time slot is already booked!\n\n"
-                    f"Doctor: {doctor_name}\n"
-                    f"Date: {appt_date}\n"
-                    f"Conflicting appointment: {conflict_time}\n"
-                    f"Patient: {conflict['patient_name']}\n\n"
-                    f"Please choose a different time slot."
-                )
-                return False
-
-            existing_patient_id = self.model.check_patient_exists(
-                firstname, lastname, phone
-            )
-
-            if existing_patient_id:
-                print(f"Patient already exists with ID: {existing_patient_id}")
-                patient_id = existing_patient_id
-            else:
-                patient_data = {
-                    'first_name': firstname,
-                    'middle_name': middlename if middlename else None,
-                    'last_name': lastname,
-                    'birthdate': birthdate,
-                    'age': int(age),
-                    'gender': gender,
-                    'phone_number': phone,
-                    'email': email if email else None,
-                    'address': address
-                }
-
-                patient_id = self.model.create_patient(patient_data)
-
-                if not patient_id:
-                    QMessageBox.critical(
-                        self.view,
-                        "Database Error",
-                        "Failed to create patient record. Please try again."
-                    )
-                    return False
-
-            appointment_data = {
-                'patient_id': patient_id,
-                'doctor_id': doctor_id,
-                'appointment_date': appt_date,
-                'start_time': start_time,
-                'end_time': end_time,
-                'appointment_type_id': appt_type_id,
-                'concern': concern
-            }
-
-            print(f"DEBUG - Submitting appointment data: {appointment_data}")
-
-            appointment_id = self.model.create_appointment(appointment_data)
-
-            if appointment_id:
-                time_range = f"{self.view.input_appt_time_start.time().toString('hh:mm AP')} - {self.view.input_appt_time_end.time().toString('hh:mm AP')}"
-                msg_box = QMessageBox(self.view)
-                msg_box.setWindowTitle("Success")
-                msg_box.setText(
-                    f"Appointment created successfully!\n\n"
-                    f"Appointment ID: {appointment_id}\n"
-                    f"Patient: {firstname} {lastname}\n"
-                    f"Doctor: {doctor_name}\n"
-                    f"Type: {appt_type_name}\n"
-                    f"Date: {self.view.input_appt_date.date().toString('MM/dd/yyyy')}\n"
-                    f"Time: {time_range}\n"
-                    f"Status: Pending"
-                )
-                msg_box.setStyleSheet("""
-                       QMessageBox {
-                           background-color: #ffffff;
-                       }
-                       QMessageBox QLabel {
-                           color: #333333;
-                           font-size: 13px;
-                           min-width: 350px;
-                       }
-                       QPushButton {
-                           background-color: #0d7377;
-                           color: white;
-                           border: none;
-                           padding: 8px 20px;
-                           border-radius: 4px;
-                           min-width: 80px;
-                       }
-                       QPushButton:hover {
-                           background-color: #14a085;
-                       }
-                   """)
-
-                msg_box.exec()
-                self.view.clear_form()
-                self.load_dashboard_stats()
-                return True
-            else:
-                QMessageBox.critical(
-                    self.view,
-                    "Database Error",
-                    "Failed to create appointment. Please check:\n"
-                    "1. The selected doctor exists\n"
-                    "2. The appointment type is valid\n"
-                    "3. Database connection is working\n\n"
-                    "Check console for detailed error messages."
-                )
-                return False
-
-        except Exception as e:
-            print(f"ERROR in submit_appointment: {e}")
-            import traceback
+            for slot in all_slots:
+                if slot['slot_id'] in booked_ids: continue
+                if is_today:
+                    t_str = str(slot['start_time'])
+                    slot_qtime = QTime.fromString(t_str, "HH:mm:ss")
+                    if not slot_qtime.isValid(): slot_qtime = QTime.fromString(t_str, "HH:mm")
+                    if slot_qtime.isValid() and slot_qtime <= current_time: continue
+                self.view.input_time_slot.addItem(slot['slot_name'], slot)
+        except:
             traceback.print_exc()
-
-            QMessageBox.critical(
-                self.view,
-                "Error",
-                f"An error occurred: {str(e)}\n\nPlease check the console for details."
-            )
-            return False
-
-    def validate_form(self, firstname, lastname, age, phone, address,
-                      gender, doctor_id, appt_type_id, concern, start_time, end_time):
-        """Validate all form fields"""
-
-        if not firstname or not lastname:
-            QMessageBox.warning(
-                self.view,
-                "Validation Error",
-                "First name and last name are required!"
-            )
-            return False
-
-        if not age or not age.isdigit() or int(age) <= 0:
-            QMessageBox.warning(
-                self.view,
-                "Validation Error",
-                "Please enter a valid age!"
-            )
-            return False
-
-        if not phone:
-            QMessageBox.warning(
-                self.view,
-                "Validation Error",
-                "Phone number is required!"
-            )
-            return False
-
-        if not address:
-            QMessageBox.warning(
-                self.view,
-                "Validation Error",
-                "Address is required!"
-            )
-            return False
-
-        if gender == "Select Gender":
-            QMessageBox.warning(
-                self.view,
-                "Validation Error",
-                "Please select a gender!"
-            )
-            return False
-
-        if not doctor_id:
-            QMessageBox.warning(
-                self.view,
-                "Validation Error",
-                "Please select a doctor!"
-            )
-            return False
-
-        if not appt_type_id:
-            QMessageBox.warning(
-                self.view,
-                "Validation Error",
-                "Please select an appointment type!"
-            )
-            return False
-
-        if not concern:
-            QMessageBox.warning(
-                self.view,
-                "Validation Error",
-                "Please describe the reason for visit!"
-            )
-            return False
-
-        if start_time >= end_time:
-            QMessageBox.warning(
-                self.view,
-                "Validation Error",
-                "End time must be after start time!"
-            )
-            return False
-
-        return True
-
-    def load_dashboard_stats(self):
-        """Load statistics for dashboard"""
-        try:
-            stats = self.model.get_appointment_stats()
-
-            if hasattr(self.view, 'update_dashboard_stats'):
-                self.view.update_dashboard_stats(stats)
-                print(f"Dashboard Stats: {stats}")
-
-            # Also update the clickable cards directly
-            if hasattr(self.view, 'total_card'):
-                self.view.total_card.update_value(stats.get('total_appointments', 0))
-            if hasattr(self.view, 'pending_card'):
-                self.view.pending_card.update_value(stats.get('pending_appointments', 0))
-            if hasattr(self.view, 'today_card'):
-                self.view.today_card.update_value(stats.get('today_appointments', 0))
-
-            return stats
-        except Exception as e:
-            print(f"Error loading dashboard stats: {e}")
-            import traceback
-            traceback.print_exc()
-            return {
-                'total_appointments': 0,
-                'pending_appointments': 0,
-                'today_appointments': 0
-            }
 
     def load_appointments(self, filter_type='all'):
-        """Load appointments based on filter"""
         try:
+            self.model.mark_expired_appointments_as_noshow()
             if filter_type == 'pending':
-                appointments = self.get_filtered_appointments('pending')
+                appts = self.model.get_filtered_appointments('pending')
             elif filter_type == 'today':
-                appointments = self.get_today_appointments()
+                appts = self.model.get_today_appointments()
             else:
-                appointments = self.get_all_appointments()
-
-            if hasattr(self.view, 'display_appointments'):
-                self.view.display_appointments(appointments, filter_type)
-
-            return appointments
-        except Exception as e:
-            print(f"Error loading appointments: {e}")
-            import traceback
-            traceback.print_exc()
-            return []
-
-    def get_all_appointments(self):
-        """Get all appointments from database"""
-        if not self.model.connect():
-            return []
-
-        try:
-            query = """
-                SELECT 
-                    a.appointment_id,
-                    a.appointment_code,
-                    a.appointment_date,
-                    a.start_time,
-                    a.end_time,
-                    a.status,
-                    CONCAT(p.first_name, ' ', p.last_name) as patient_name,
-                    p.patient_code,
-                    p.age,
-                    p.gender,
-                    p.phone_number,
-                    CONCAT(ui.first_name, ' ', ui.last_name) as doctor_name,
-                    at.type_name
-                FROM appointments a
-                JOIN patients p ON a.patient_id = p.patient_id
-                JOIN users u ON a.doctor_id = u.id
-                JOIN user_info ui ON u.id = ui.user_id
-                JOIN appointment_types at ON a.appointment_type_id = at.type_id
-                ORDER BY a.appointment_date DESC, a.start_time DESC
-            """
-
-            self.model.cursor.execute(query)
-            results = self.model.cursor.fetchall()
-
-            appointments = []
-            for row in results:
-                appointment = {
-                    'appointment_id': row[0],
-                    'appointment_code': row[1],
-                    'appointment_date': row[2],
-                    'start_time': str(row[3]),
-                    'end_time': str(row[4]),
-                    'status': row[5],
-                    'patient_name': row[6],
-                    'patient_code': row[7],
-                    'age': row[8],
-                    'gender': row[9],
-                    'phone_number': row[10],
-                    'doctor_name': row[11],
-                    'type_name': row[12]
-                }
-                appointments.append(appointment)
-
-            return appointments
-
-        except Exception as e:
-            print(f"Error getting all appointments: {e}")
-            return []
-
-    def get_filtered_appointments(self, status):
-        """Get appointments filtered by status"""
-        if not self.model.connect():
-            return []
-
-        try:
-            query = """
-                SELECT 
-                    a.appointment_id,
-                    a.appointment_code,
-                    a.appointment_date,
-                    a.start_time,
-                    a.end_time,
-                    a.status,
-                    CONCAT(p.first_name, ' ', p.last_name) as patient_name,
-                    p.patient_code,
-                    p.age,
-                    p.gender,
-                    p.phone_number,
-                    CONCAT(ui.first_name, ' ', ui.last_name) as doctor_name,
-                    at.type_name
-                FROM appointments a
-                JOIN patients p ON a.patient_id = p.patient_id
-                JOIN users u ON a.doctor_id = u.id
-                JOIN user_info ui ON u.id = ui.user_id
-                JOIN appointment_types at ON a.appointment_type_id = at.type_id
-                WHERE a.status = %s
-                ORDER BY a.appointment_date DESC, a.start_time DESC
-            """
-
-            self.model.cursor.execute(query, (status,))
-            results = self.model.cursor.fetchall()
-
-            appointments = []
-            for row in results:
-                appointment = {
-                    'appointment_id': row[0],
-                    'appointment_code': row[1],
-                    'appointment_date': row[2],
-                    'start_time': str(row[3]),
-                    'end_time': str(row[4]),
-                    'status': row[5],
-                    'patient_name': row[6],
-                    'patient_code': row[7],
-                    'age': row[8],
-                    'gender': row[9],
-                    'phone_number': row[10],
-                    'doctor_name': row[11],
-                    'type_name': row[12]
-                }
-                appointments.append(appointment)
-
-            return appointments
-
-        except Exception as e:
-            print(f"Error getting filtered appointments: {e}")
-            return []
-
-    def get_today_appointments(self):
-        """Get today's appointments"""
-        if not self.model.connect():
-            return []
-
-        try:
-            today = datetime.now().strftime('%Y-%m-%d')
-
-            query = """
-                SELECT 
-                    a.appointment_id,
-                    a.appointment_code,
-                    a.appointment_date,
-                    a.start_time,
-                    a.end_time,
-                    a.status,
-                    CONCAT(p.first_name, ' ', p.last_name) as patient_name,
-                    p.patient_code,
-                    p.age,
-                    p.gender,
-                    p.phone_number,
-                    CONCAT(ui.first_name, ' ', ui.last_name) as doctor_name,
-                    at.type_name
-                FROM appointments a
-                JOIN patients p ON a.patient_id = p.patient_id
-                JOIN users u ON a.doctor_id = u.id
-                JOIN user_info ui ON u.id = ui.user_id
-                JOIN appointment_types at ON a.appointment_type_id = at.type_id
-                WHERE a.appointment_date = %s
-                ORDER BY a.start_time ASC
-            """
-
-            self.model.cursor.execute(query, (today,))
-            results = self.model.cursor.fetchall()
-
-            appointments = []
-            for row in results:
-                appointment = {
-                    'appointment_id': row[0],
-                    'appointment_code': row[1],
-                    'appointment_date': row[2],
-                    'start_time': str(row[3]),
-                    'end_time': str(row[4]),
-                    'status': row[5],
-                    'patient_name': row[6],
-                    'patient_code': row[7],
-                    'age': row[8],
-                    'gender': row[9],
-                    'phone_number': row[10],
-                    'doctor_name': row[11],
-                    'type_name': row[12]
-                }
-                appointments.append(appointment)
-
-            return appointments
-
-        except Exception as e:
-            print(f"Error getting today's appointments: {e}")
-            return []
+                appts = self.model.get_all_appointments()
+            self.view.display_appointments(appts, filter_type)
+        except:
+            pass
 
     def filter_all_appointments(self):
-        """Load all appointments"""
         self.load_appointments('all')
 
     def filter_pending_appointments(self):
-        """Load pending appointments only"""
         self.load_appointments('pending')
 
     def filter_today_appointments(self):
-        """Load today's appointments only"""
         self.load_appointments('today')
+
+    def load_dashboard_stats(self):
+        try:
+            self.view.update_dashboard_stats(self.model.get_appointment_stats())
+        except:
+            pass
+
+    def complete_appointment(self, appointment_id):
+        if self.show_confirm("Mark as COMPLETED?"):
+            if self.model.mark_appointment_completed(appointment_id):
+                self.show_message("Success", "Completed!", False)
+                self.load_dashboard_stats()
+                self.load_appointments('all')
+
+    def cancel_appointment(self, appointment_id):
+        appt = self.model.get_appointment_details(appointment_id)
+        if not appt: return
+        dialog = QDialog(self.view)
+        dialog.setWindowTitle("Cancel Appointment")
+        dialog.setFixedWidth(400)
+        dialog.setStyleSheet("background-color: white; color: #1A535C;")
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(QLabel(f"Cancelling appointment for: {appt['patient_name']}"))
+        reason_input = QTextEdit()
+        reason_input.setPlaceholderText("Reason...")
+        reason_input.setFixedHeight(80)
+        layout.addWidget(reason_input)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Yes | QDialogButtonBox.StandardButton.No)
+        buttons.setStyleSheet("background-color:#1A535C;color:white;")
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            reason = reason_input.toPlainText().strip() or "Receptionist cancelled"
+            if self.model.cancel_appointment(appointment_id, reason):
+                self.show_message("Success", "Cancelled!", False)
+                self.load_dashboard_stats()
+                self.load_appointments('all')
+
+    def submit_appointment(self):
+        try:
+            firstname = self.view.input_firstname.text().strip()
+            middlename = self.view.input_middlename.text().strip()  # CAPTURED HERE
+            lastname = self.view.input_lastname.text().strip()
+            phone = self.view.input_phone.text().strip()
+            doctor_id = self.view.input_doctor.currentData()
+            time_slot_data = self.view.input_time_slot.currentData()
+            appt_type_data = self.view.input_appt_type.currentData()
+
+            if not firstname or not lastname or not phone or not doctor_id or not time_slot_data:
+                self.show_message("Error", "Missing required fields.", True)
+                return
+
+            patient_id = self.model.check_patient_exists(firstname, lastname, phone)
+            if not patient_id:
+                p_data = {
+                    'first_name': firstname, 'middle_name': middlename,
+                    'last_name': lastname, 'birthdate': self.view.input_birthdate.date().toString("yyyy-MM-dd"),
+                    'age': self.view.input_age.value(), 'gender': self.view.input_gender.currentText(),
+                    'phone_number': phone, 'email': self.view.input_email.text(),
+                    'address': self.view.input_address.text()
+                }
+                patient_id = self.model.create_patient(p_data)
+                if not patient_id:
+                    self.show_message("Error", "Failed to create patient.", True)
+                    return
+
+            appt_data = {
+                'patient_id': patient_id, 'doctor_id': doctor_id,
+                'appointment_date': self.view.input_appt_date.date().toString("yyyy-MM-dd"),
+                'time_slot_id': time_slot_data['slot_id'],
+                'start_time': time_slot_data['start_time'], 'end_time': time_slot_data['end_time'],
+                'appointment_type_id': appt_type_data['type_id'], 'concern': self.view.input_concern.toPlainText()
+            }
+
+            if self.model.create_appointment(appt_data):
+                self.show_message("Success", "Appointment Created!", False)
+                self.view.clear_form()
+                self.load_dashboard_stats()
+                self.load_appointments('all')
+        except:
+            traceback.print_exc()
+
+    def show_message(self, title, text, is_error):
+        msg = QMessageBox(self.view)
+        msg.setWindowTitle(title)
+        msg.setText(text)
+
+        # Determine Icon
+
+
+        # === APPLIED STYLESHEET ===
+        msg.setStyleSheet("""
+            QMessageBox {
+                background-color: white;
+            }
+            /* Style the Text */
+            QMessageBox QLabel {
+                background-color: white;
+                color: #333333;
+                font-weight: bold;
+                font-size: 13px;
+                min-width: 250px; /* Ensures the box isn't too squished */
+            }
+            /* Style the Buttons (OK, Yes, No, etc.) */
+            QMessageBox QPushButton {
+                background-color: #1A535C;
+                color: white;
+                border: none;
+                padding: 6px 20px;
+                border-radius: 4px;
+                font-weight: bold;
+                font-size: 12px;
+                min-width: 80px;
+            }
+            /* Hover Effect */
+            QMessageBox QPushButton:hover {
+                background-color: #14434a;
+            }
+            /* Pressed Effect */
+            QMessageBox QPushButton:pressed {
+                background-color: #0d3338;
+            }
+        """)
+
+        msg.exec()
+
+    def show_confirm(self, text):
+        msg = QMessageBox(self.view)
+        msg.setWindowTitle("Confirmation")
+        msg.setText(text)
+        msg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+
+        msg.setStyleSheet("""
+            QMessageBox {
+                background-color: white;
+            }
+            /* Style the Text */
+            QMessageBox QLabel {
+                background-color: white;
+                color: #333333;
+                font-weight: bold;
+                font-size: 13px;
+                min-width: 250px;
+            }
+            /* Style the Buttons (Yes / No) */
+            QMessageBox QPushButton {
+                background-color: #1A535C;  /* <--- YOUR COLOR */
+                color: white;
+                border: none;
+                padding: 6px 20px;
+                border-radius: 4px;
+                font-weight: bold;
+                font-size: 12px;
+                min-width: 60px;
+            }
+            /* Button Hover Effect */
+            QMessageBox QPushButton:hover {
+                background-color: #14434a;
+            }
+            /* Button Pressed Effect */
+            QMessageBox QPushButton:pressed {
+                background-color: #0d3338;
+            }
+        """)
+        return msg.exec() == QMessageBox.StandardButton.Yes

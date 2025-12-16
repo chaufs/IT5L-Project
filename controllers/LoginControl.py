@@ -42,15 +42,6 @@ class LoginController:
                     self.recepView.set_controller(self.recepController)
                     self.recepView.show()
 
-                elif role == "doctor":
-                    from view.DoctorView import DoctorDashboard
-                    from controllers.DoctorController import DoctorController
-
-                    print(f"Opening doctor dashboard for: {full_name}")
-                    self.DoctorWindow = DoctorDashboard(full_name, user_id)
-                    self.DoctorController = DoctorController(self.DoctorWindow, user_id)
-                    self.DoctorWindow.set_controller(self.DoctorController)
-                    self.DoctorWindow.show()
 
                 elif role == "admin":
                     from view.AdminDashboard import AdminWindow

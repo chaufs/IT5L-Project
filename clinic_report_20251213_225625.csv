@@ -1,0 +1,49 @@
+CLINIC ADMIN REPORT
+Generated:,2025-12-13 22:56:28
+
+DASHBOARD STATISTICS
+Metric,Value
+Total Users,3
+Active Users,2
+Total Appointments,4
+Pending Appointments,2
+
+MONTHLY APPOINTMENT TRENDS
+Month,Count
+Jan,0
+Feb,0
+Mar,0
+Apr,0
+May,0
+Jun,0
+Jul,0
+Aug,0
+Sep,0
+Oct,0
+Nov,0
+Dec,4
+
+APPOINTMENT STATUS DISTRIBUTION
+Status,Count,Percentage
+PENDING,2,50.0%
+COMPLETED,1,25.0%
+CANCELLED,0,0%
+NO_SHOW,1,25.0%
+
+APPOINTMENTS BY DOCTOR
+Doctor Name,Appointment Count
+John Doe,2
+Jane Smith,2
+
+USER LIST
+ID,Name,Email,Role,Status,Created
+3,Caludee tengalonsofwater,geoffgranada2)@gmailc.om,receptionist,Active,2025-12-13 19:19:43
+2,Receptionist User,receptionist@clinic.com,receptionist,Inactive,2025-12-13 16:22:28
+1,Admin User,admin@clinic.com,admin,Active,2025-12-13 16:22:28
+
+APPOINTMENT LIST
+Code,Patient,Doctor,Type,Date,Time,Status
+APT000001,Geoff Granada,Jane Smith,Vaccination,2025-12-20,16:00-17:00,pending
+APT000002,Claudee tengalonsofwater,Jane Smith,X-ray/Imaging,2025-12-20,15:00-16:00,pending
+APT000003,Geoff Granada,John Doe,Physical Therapy,2025-12-13,16:00-17:00,completed
+APT000004,Geoff graanada,John Doe,Physical Therapy,2025-12-13,15:00-16:00,no_show

@@ -10,7 +10,7 @@ class LoginWindow(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("Login")
-        self.setGeometry(360, 150, 800, 500)
+        self.showFullScreen()
 
         self.setStyleSheet("background-color: #1A535C;")  # teal bg
 
