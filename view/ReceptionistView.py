@@ -32,7 +32,7 @@ MESSAGE_BOX_STYLE = """
         min-width: 80px;
     }
     QMessageBox QPushButton:hover {
-        background-color: #14434a;
+        background-color: #48757D;
     }
 """
 
@@ -80,7 +80,7 @@ class ClickableStatCard(QFrame):
         self.setFixedSize(280, 130)
         self.setStyleSheet(f"""
             QFrame {{ background-color: {color}; border-radius: 12px; }}
-            QFrame:hover {{ background-color: #0D4F57; cursor: pointer; }}
+            QFrame:hover {{ background-color: #48757D; cursor: pointer; }}
         """)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -182,7 +182,7 @@ class DashboardWindow(QMainWindow):
                 padding-left: 20px; 
             }
             QPushButton:hover {
-                background-color: #1a535C;
+                background-color: #48757D;
             }
             QPushButton:checked {
                 background-color: #062E32;
@@ -820,6 +820,18 @@ class DashboardWindow(QMainWindow):
         middle_layout.addWidget(patient_label)
         middle_layout.addWidget(details_label)
         middle_layout.addWidget(doctor_label)
+
+        # Add Created At timestamp
+        created_at = appointment.get('created_at', '')
+        if created_at:
+            if hasattr(created_at, 'strftime'):
+                created_str = created_at.strftime('%b %d, %Y %I:%M %p')
+            else:
+                created_str = str(created_at)
+            created_label = QLabel(f"📅 Created: {created_str}")
+            created_label.setStyleSheet("color: #888; font-size: 10px; font-style: italic; margin-top: 2px;")
+            middle_layout.addWidget(created_label)
+
         middle_layout.addStretch()
 
         # RIGHT
@@ -863,7 +875,7 @@ class DashboardWindow(QMainWindow):
             btn_cancel.setFixedSize(90, 32)
             btn_cancel.setStyleSheet("""
                 QPushButton { background-color: #dc3545; color: white; border: none; border-radius: 5px; padding: 6px 10px; font-size: 11px; font-weight: bold; }
-                QPushButton:hover { background-color: #c0392b; }
+                QPushButton:hover { background-color: #48757D; }
             """)
             btn_cancel.clicked.connect(lambda: self.controller.cancel_appointment(appointment['appointment_id']))
             btn_container.addWidget(btn_cancel)

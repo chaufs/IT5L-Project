@@ -1,5 +1,6 @@
 import mysql.connector
 from datetime import datetime
+import random  # <--- Added for code generation
 
 
 class AppointmentModel:
@@ -20,6 +21,33 @@ class AppointmentModel:
             return True
         except:
             return False
+
+    # --- NEW HELPER METHODS ---
+    def generate_patient_code(self):
+        """Generates PAT-XXXXX"""
+        try:
+            while True:
+                code = f"PAT{random.randint(10000, 99999)}"
+                cursor = self.conn.cursor()
+                cursor.execute("SELECT patient_id FROM patients WHERE patient_code = %s", (code,))
+                if not cursor.fetchone():
+                    return code
+        except:
+            return "PAT-ERROR"
+
+    def generate_appointment_code(self):
+        """Generates APT-XXXXX"""
+        try:
+            while True:
+                code = f"APT{random.randint(10000, 99999)}"
+                cursor = self.conn.cursor()
+                cursor.execute("SELECT appointment_id FROM appointments WHERE appointment_code = %s", (code,))
+                if not cursor.fetchone():
+                    return code
+        except:
+            return "APT-ERROR"
+
+    # ---------------------------
 
     def get_doctors_list(self):
         if not self.connect(): return []
@@ -51,27 +79,58 @@ class AppointmentModel:
     def create_patient(self, data):
         if not self.connect(): return None
         try:
+            # Clean up previous transactions to avoid "Transaction in progress" error
+            try:
+                self.conn.rollback()
+            except:
+                pass
+
+            self.conn.start_transaction()
             cursor = self.conn.cursor()
-            q = "INSERT INTO patients (first_name, middle_name, last_name, birthdate, age, gender, phone_number, email, address, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())"
-            v = (data['first_name'], data['middle_name'], data['last_name'], data['birthdate'], data['age'],
+
+            # Generate Code
+            patient_code = self.generate_patient_code()
+
+            # Updated Query with patient_code
+            q = "INSERT INTO patients (patient_code, first_name, middle_name, last_name, birthdate, age, gender, phone_number, email, address, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())"
+            v = (patient_code, data['first_name'], data['middle_name'], data['last_name'], data['birthdate'],
+                 data['age'],
                  data['gender'], data['phone_number'], data['email'], data['address'])
             cursor.execute(q, v)
+
             self.conn.commit()
             return cursor.lastrowid
-        except:
+        except Exception as e:
+            print(f"Create Patient Error: {e}")
+            if self.conn: self.conn.rollback()
             return None
 
     def create_appointment(self, data):
         if not self.connect(): return None
         try:
+            # Clean up previous transactions
+            try:
+                self.conn.rollback()
+            except:
+                pass
+
+            self.conn.start_transaction()
             cursor = self.conn.cursor()
-            q = "INSERT INTO appointments (patient_id, doctor_id, appointment_date, time_slot_id, start_time, end_time, appointment_type_id, concern, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'pending')"
-            v = (data['patient_id'], data['doctor_id'], data['appointment_date'], data['time_slot_id'],
+
+            # Generate Code
+            appt_code = self.generate_appointment_code()
+
+            # Updated Query with appointment_code
+            q = "INSERT INTO appointments (appointment_code, patient_id, doctor_id, appointment_date, time_slot_id, start_time, end_time, appointment_type_id, concern, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'pending')"
+            v = (appt_code, data['patient_id'], data['doctor_id'], data['appointment_date'], data['time_slot_id'],
                  data['start_time'], data['end_time'], data['appointment_type_id'], data['concern'])
             cursor.execute(q, v)
+
             self.conn.commit()
             return cursor.lastrowid
-        except:
+        except Exception as e:
+            print(f"Create Appointment Error: {e}")
+            if self.conn: self.conn.rollback()
             return None
 
     def check_patient_exists(self, first, last, phone):
@@ -86,7 +145,7 @@ class AppointmentModel:
         if not self.connect(): return []
         cursor = self.conn.cursor(dictionary=True)
         q = f"""
-            SELECT a.appointment_id, a.appointment_code, a.appointment_date, COALESCE(ts.slot_name, 'No Slot') as time_slot, a.start_time, a.end_time, a.status,
+            SELECT a.appointment_id, a.appointment_code, a.appointment_date, a.created_at, COALESCE(ts.slot_name, 'No Slot') as time_slot, a.start_time, a.end_time, a.status,
             COALESCE(CONCAT(p.first_name, ' ', p.last_name), 'Unknown') as patient_name, p.patient_code, p.age, p.gender, p.phone_number,
             COALESCE(CONCAT(s.first_name, ' ', s.last_name), 'Unassigned') as doctor_name, COALESCE(at.type_name, 'General') as type_name
             FROM appointments a 
@@ -113,11 +172,11 @@ class AppointmentModel:
         if not self.connect(): return {}
         c = self.conn.cursor()
         stats = {}
-        c.execute("SELECT COUNT(*) FROM appointments");
+        c.execute("SELECT COUNT(*) FROM appointments")
         stats['total_appointments'] = c.fetchone()[0]
-        c.execute("SELECT COUNT(*) FROM appointments WHERE status='pending'");
+        c.execute("SELECT COUNT(*) FROM appointments WHERE status='pending'")
         stats['pending_appointments'] = c.fetchone()[0]
-        c.execute("SELECT COUNT(*) FROM appointments WHERE appointment_date=CURDATE()");
+        c.execute("SELECT COUNT(*) FROM appointments WHERE appointment_date=CURDATE()")
         stats['today_appointments'] = c.fetchone()[0]
         return stats
 

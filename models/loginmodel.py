@@ -1,4 +1,6 @@
 import mysql.connector
+import hashlib
+import os
 
 
 class LoginModel:
@@ -19,21 +21,33 @@ class LoginModel:
             print("DB ERROR:", e)
             return False
 
+    # --- PASSWORD HASHING UTILITY ---
+    def hash_password(self, password):
+        """Generates a secure SHA-256 hash of the password."""
+        return hashlib.sha256(password.encode()).hexdigest()
+
     def verify_login(self, username, password):
         if not self.connect(): return None, None
         try:
-            # JOIN staff table to check if status is Active
+            # Fetch the stored hash and user info
             query = """
-                SELECT u.id, u.role 
+                SELECT u.id, u.role, u.passwordd 
                 FROM users u
                 JOIN staff s ON u.staff_id = s.staff_id
-                WHERE BINARY u.username=%s AND BINARY u.passwordd=%s AND s.status='Active'
+                WHERE BINARY u.username=%s AND s.status='Active'
             """
             cursor = self.conn.cursor()
-            cursor.execute(query, (username, password))
+            cursor.execute(query, (username,))
             result = cursor.fetchone()
 
-            if result: return result[1], result[0]  # Role, ID
+            if result:
+                user_id, role, stored_hash = result
+                # Hash the provided input and compare to the stored string
+                input_hash = self.hash_password(password)
+
+                if input_hash == stored_hash:
+                    return role, user_id
+
             return None, None
         except Exception as e:
             print("Login Error:", e)
@@ -42,7 +56,6 @@ class LoginModel:
     def get_user_fullname(self, user_id):
         if not self.connect(): return "User"
         try:
-            # Fetch from staff via user link
             sql = "SELECT s.first_name, s.last_name FROM staff s JOIN users u ON s.staff_id = u.staff_id WHERE u.id = %s"
             cursor = self.conn.cursor()
             cursor.execute(sql, (user_id,))

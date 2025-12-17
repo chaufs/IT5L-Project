@@ -155,6 +155,7 @@ class ReceptionistController:
 
     def submit_appointment(self):
         try:
+            print("Save button clicked!")
             firstname = self.view.input_firstname.text().strip()
             middlename = self.view.input_middlename.text().strip()  # CAPTURED HERE
             lastname = self.view.input_lastname.text().strip()
@@ -202,7 +203,36 @@ class ReceptionistController:
         msg.setWindowTitle(title)
         msg.setText(text)
 
-        # Determine Icon
+        # === APPLIED STYLESHEET ===
+        msg.setStyleSheet("""
+            QMessageBox {
+                background-color: white;
+            }
+            QMessageBox QLabel {
+                background-color: white;
+                color: black;
+                font-weight: bold;
+                font-size: 13px;
+                min-width: 250px;
+            }
+            QMessageBox QPushButton {
+                background-color: #1A535C;
+                color: white;
+                border: none;
+                padding: 6px 20px;
+                border-radius: 4px;
+                font-weight: bold;
+                font-size: 12px;
+                min-width: 80px;
+            }
+            QMessageBox QPushButton:hover {
+                background-color: #48757D;
+            }
+            QMessageBox QPushButton:pressed {
+                background-color: #0d3338;
+            }
+        """)
+        msg.exec()
 
 
         # === APPLIED STYLESHEET ===
@@ -246,6 +276,36 @@ class ReceptionistController:
         msg.setWindowTitle("Confirmation")
         msg.setText(text)
         msg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+
+        msg.setStyleSheet("""
+            QMessageBox {
+                background-color: white;
+            }
+            QMessageBox QLabel {
+                background-color: white;
+                color: black;
+                font-weight: bold;
+                font-size: 13px;
+                min-width: 250px;
+            }
+            QMessageBox QPushButton {
+                background-color: #1A535C;
+                color: white;
+                border: none;
+                padding: 6px 20px;
+                border-radius: 4px;
+                font-weight: bold;
+                font-size: 12px;
+                min-width: 60px;
+            }
+            QMessageBox QPushButton:hover {
+                background-color: #48757D;
+            }
+            QMessageBox QPushButton:pressed {
+                background-color: #0d3338;
+            }
+        """)
+        return msg.exec() == QMessageBox.StandardButton.Yes
 
         msg.setStyleSheet("""
             QMessageBox {
