@@ -192,12 +192,12 @@ class AdminController:
         # Apply the specific colors requested
         btn.setStyleSheet(f"""
             QPushButton {{ 
-                background-color: {"#dc3545" if status == 'Active' else "#27ae60"}; 
-                color: white; 
+                border:2px solid #48757D;
+                color: black; 
                 border-radius: 4px; 
                 font-weight: bold; 
             }}
-            QPushButton:hover {{ background-color: #48757D; }}
+            QPushButton:hover {{ background-color: #76989d; }}
         """)
         btn.clicked.connect(lambda: self.toggle_status(staff_id, status))
         layout.addWidget(btn)
@@ -274,7 +274,7 @@ class AdminController:
 
                 btn = QPushButton("View")
                 btn.setStyleSheet("""
-                    QPushButton { background-color: #3498db; color: white; border-radius: 4px; font-weight: bold; }
+                    QPushButton { background-color: #1a535c;  color: white; border-radius: 4px; font-weight: bold; }
                     QPushButton:hover { background-color: #48757D; }
                 """)
                 btn.clicked.connect(lambda _, x=a: self.show_appointment_details(x))
@@ -316,8 +316,10 @@ class AdminController:
 
     def filter_appointments(self):
         status = self.view.combo_appt_status_filter.currentText().upper()
+
         for r in range(self.view.table_appointments.rowCount()):
             item = self.view.table_appointments.item(r, 6)
+
             self.view.table_appointments.setRowHidden(r, status != "ALL STATUS" and item.text() != status)
 
     def load_reports(self):

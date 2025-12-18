@@ -383,9 +383,10 @@ class AdminWindow(QMainWindow):
         layout.addWidget(self.user_label)
 
         self.btn_logout = QPushButton("Logout")
+
         self.btn_logout.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_logout.setStyleSheet(
-            "background-color: #bc544b; color: white; border: none; padding: 8px 20px; border-radius: 5px; font-weight: bold;")
+            "QPushButton{ color: white; border: none; padding: 8px 20px; border-radius: 5px; font-weight: bold;} QPushButton:hover{background-color:#48757D;}")
         layout.addWidget(self.btn_logout)
         return header
 
@@ -477,8 +478,12 @@ class AdminWindow(QMainWindow):
         self.combo_appt_status_filter = QComboBox()
         self.combo_appt_status_filter.addItems(["All Status", "PENDING", "COMPLETED", "CANCELLED"])
         self.combo_appt_status_filter.setFixedSize(150, 35)
-        top.addWidget(QLabel("Filter:"))
+        self.combo_appt_status_filter.setStyleSheet("border:1px solid black; color:black; border-radius: 4px")
+        filt = QLabel("Filter: ")
+        filt.setStyleSheet("color:black")
+        top.addWidget(filt)
         top.addWidget(self.combo_appt_status_filter)
+
         top.addStretch()
         self.btn_refresh_appointments = QPushButton("Refresh List")
         top.addWidget(self.btn_refresh_appointments)
@@ -540,7 +545,7 @@ class AdminWindow(QMainWindow):
         self.btn_export_report = QPushButton("Export PDF")
         self.btn_export_report.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_export_report.setStyleSheet(
-            "background-color: #27ae60; color: white; padding: 8px 16px; border-radius: 5px; font-weight: bold;")
+            "QPushButton{background-color: #1a535c; color: white; padding: 8px 16px; border-radius: 5px; font-weight: bold;} QPushButton:hover{background-color:#48757D}")
         header.addWidget(self.btn_export_report)
 
         layout.addLayout(header)
