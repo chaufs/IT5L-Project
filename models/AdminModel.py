@@ -276,11 +276,20 @@ class AdminModel:
                        CONCAT(p.first_name, ' ', p.last_name) as patient_name,
                        p.phone_number, p.age, p.gender,
                        CONCAT(s.first_name, ' ', s.last_name) as doctor_name, 
+                       
+                       -- NEW FIELD: Receptionist Name
+                       COALESCE(CONCAT(s_rec.first_name, ' ', s_rec.last_name), 'System/Self') as receptionist_name,
+                       
                        COALESCE(at.type_name, 'General') as type_name
                 FROM appointments a 
                 LEFT JOIN patients p ON a.patient_id = p.patient_id
                 LEFT JOIN doctors d ON a.doctor_id = d.doctor_id
                 LEFT JOIN staff s ON d.staff_id = s.staff_id
+                
+                -- NEW JOINS
+                LEFT JOIN users u_rec ON a.receptionist_id = u_rec.id
+                LEFT JOIN staff s_rec ON u_rec.staff_id = s_rec.staff_id
+                
                 LEFT JOIN appointment_types at ON a.appointment_type_id = at.type_id
                 ORDER BY a.appointment_date DESC, a.start_time DESC
             """

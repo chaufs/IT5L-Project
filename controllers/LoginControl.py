@@ -38,7 +38,7 @@ class LoginController:
 
                     print("Opening receptionist dashboard")
                     self.recepView = DashboardWindow()
-                    self.recepController = ReceptionistController(self.recepView)
+                    self.recepController = ReceptionistController(self.recepView, user_id)
                     self.recepView.set_controller(self.recepController)
                     self.recepView.show()
 

@@ -490,9 +490,9 @@ class AdminWindow(QMainWindow):
         layout.addLayout(top)
 
         self.table_appointments = QTableWidget()
-        self.table_appointments.setColumnCount(9)
+        self.table_appointments.setColumnCount(10)
         self.table_appointments.setHorizontalHeaderLabels(
-            ["Code", "Patient", "Doctor", "Type", "Date", "Time", "Status", "Created At", "Action"])
+            ["Code", "Patient", "Doctor", "Receptionist", "Type", "Date", "Time", "Status", "Created At", "Action"])
         self.table_appointments.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.setup_table_style(self.table_appointments)
         layout.addWidget(self.table_appointments)

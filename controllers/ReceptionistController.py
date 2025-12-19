@@ -5,8 +5,9 @@ import traceback
 
 
 class ReceptionistController:
-    def __init__(self, view):
+    def __init__(self, view, user_id=None):
         self.view = view
+        self.user_id = user_id
         self.model = AppointmentModel()
         self.setup_connections()
 
@@ -183,7 +184,7 @@ class ReceptionistController:
                     return
 
             appt_data = {
-                'patient_id': patient_id, 'doctor_id': doctor_id,
+                'patient_id': patient_id, 'doctor_id': doctor_id, 'receptionist_id': self.user_id,
                 'appointment_date': self.view.input_appt_date.date().toString("yyyy-MM-dd"),
                 'time_slot_id': time_slot_data['slot_id'],
                 'start_time': time_slot_data['start_time'], 'end_time': time_slot_data['end_time'],

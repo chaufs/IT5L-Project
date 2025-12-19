@@ -248,39 +248,49 @@ class AdminController:
         msg.exec()
 
     # --- APPOINTMENTS ---
+        # In AdminController.py > load_appointments()
+
     def load_appointments(self):
-        try:
-            appts = self.model.get_all_appointments()
-            self.view.table_appointments.setRowCount(0)
-            for row, a in enumerate(appts):
-                self.view.table_appointments.insertRow(row)
-                self.view.table_appointments.setItem(row, 0, QTableWidgetItem(str(a.get('appointment_code', '---'))))
-                self.view.table_appointments.setItem(row, 1, QTableWidgetItem(str(a.get('patient_name', 'Unknown'))))
-                self.view.table_appointments.setItem(row, 2, QTableWidgetItem(str(a.get('doctor_name', 'Unassigned'))))
-                self.view.table_appointments.setItem(row, 3, QTableWidgetItem(str(a.get('type_name', 'General'))))
-                self.view.table_appointments.setItem(row, 4, QTableWidgetItem(str(a.get('appointment_date', ''))))
-                t_str = f"{str(a.get('start_time'))[:5]}-{str(a.get('end_time'))[:5]}"
-                self.view.table_appointments.setItem(row, 5, QTableWidgetItem(t_str))
+            try:
+                appts = self.model.get_all_appointments()
+                self.view.table_appointments.setRowCount(0)
+                for row, a in enumerate(appts):
+                    self.view.table_appointments.insertRow(row)
+                    self.view.table_appointments.setItem(row, 0,
+                                                         QTableWidgetItem(str(a.get('appointment_code', '---'))))
+                    self.view.table_appointments.setItem(row, 1,
+                                                         QTableWidgetItem(str(a.get('patient_name', 'Unknown'))))
+                    self.view.table_appointments.setItem(row, 2,
+                                                         QTableWidgetItem(str(a.get('doctor_name', 'Unassigned'))))
 
-                # FIX: Replace underscore with space for display
-                raw_status = str(a.get('status', 'PENDING'))
-                display_status = raw_status.replace('_', ' ').upper()
+                    # NEW COLUMN: Receptionist
+                    self.view.table_appointments.setItem(row, 3,
+                                                         QTableWidgetItem(str(a.get('receptionist_name', '---'))))
 
-                st_item = QTableWidgetItem(display_status)
-                self.view.table_appointments.setItem(row, 6, st_item)
+                    # Shift indices for subsequent columns (4 became 5, etc.)
+                    self.view.table_appointments.setItem(row, 4, QTableWidgetItem(str(a.get('type_name', 'General'))))
+                    self.view.table_appointments.setItem(row, 5, QTableWidgetItem(str(a.get('appointment_date', ''))))
+                    t_str = f"{str(a.get('start_time'))[:5]}-{str(a.get('end_time'))[:5]}"
+                    self.view.table_appointments.setItem(row, 6, QTableWidgetItem(t_str))
 
-                created_at = str(a.get('created_at', 'N/A')).split('.')[0]
-                self.view.table_appointments.setItem(row, 7, QTableWidgetItem(created_at))
+                    raw_status = str(a.get('status', 'PENDING'))
+                    display_status = raw_status.replace('_', ' ').upper()
+                    st_item = QTableWidgetItem(display_status)
+                    self.view.table_appointments.setItem(row, 7, st_item)
 
-                btn = QPushButton("View")
-                btn.setStyleSheet("""
-                    QPushButton { background-color: #1a535c;  color: white; border-radius: 4px; font-weight: bold; }
-                    QPushButton:hover { background-color: #48757D; }
-                """)
-                btn.clicked.connect(lambda _, x=a: self.show_appointment_details(x))
-                self.view.table_appointments.setCellWidget(row, 8, btn)
-        except:
-            traceback.print_exc()
+                    created_at = str(a.get('created_at', 'N/A')).split('.')[0]
+                    self.view.table_appointments.setItem(row, 8, QTableWidgetItem(created_at))
+
+                    # Button is now at index 9
+                    btn = QPushButton("View")
+                    btn.setStyleSheet("""
+                                        QPushButton { background-color: #1a535c;  color: white; border-radius: 4px; font-weight: bold; }
+                                        QPushButton:hover { background-color: #48757D; }
+                                    """)
+                    btn.clicked.connect(lambda _, x=a: self.show_appointment_details(x))
+                    self.view.table_appointments.setCellWidget(row, 9, btn)
+            except:
+                traceback.print_exc()
 
     def show_appointment_details(self, appt):
         try:
@@ -463,21 +473,25 @@ class AdminController:
             if not appts:
                 elements.append(Paragraph("No appointments found.", styles['Normal']))
             else:
-                atable_data = [["ID", "Code", "Patient", "Doctor", "Date", "Created", "Status"]]
+                # Add "Receptionist" to header
+                atable_data = [["ID", "Code", "Patient", "Doctor", "Receptionist", "Date", "Status"]]
+
                 for a in appts:
                     status_display = str(a.get('status', '')).replace('_', ' ').upper()
-                    created_date = str(a.get('created_at', ''))[:10]
+
                     atable_data.append([
                         str(a.get('appointment_id', '')),
                         str(a.get('appointment_code', '')),
                         str(a.get('patient_name', '')),
                         str(a.get('doctor_name', '')),
+                        str(a.get('receptionist_name', '---')),  # <--- Add Data
                         str(a.get('appointment_date', '')),
-                        created_date,
                         status_display
                     ])
 
-                col_widths = [25, 55, 90, 90, 60, 60, 70]
+                # Update column widths to fit the extra column (Adjust as needed)
+                # Removed 'Created' column to make space, or you can adjust widths to fit all
+                col_widths = [25, 55, 80, 80, 80, 60, 70]
                 at = Table(atable_data, colWidths=col_widths)
                 at.setStyle(TableStyle([
                     ('BACKGROUND', (0, 0), (-1, 0), TEAL),

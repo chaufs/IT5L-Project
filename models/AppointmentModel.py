@@ -121,8 +121,12 @@ class AppointmentModel:
             appt_code = self.generate_appointment_code()
 
             # Updated Query with appointment_code
-            q = "INSERT INTO appointments (appointment_code, patient_id, doctor_id, appointment_date, time_slot_id, start_time, end_time, appointment_type_id, concern, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'pending')"
-            v = (appt_code, data['patient_id'], data['doctor_id'], data['appointment_date'], data['time_slot_id'],
+            q = """
+                INSERT INTO appointments 
+                (appointment_code, patient_id, doctor_id, receptionist_id, appointment_date, time_slot_id, start_time, end_time, appointment_type_id, concern, status) 
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'pending')
+            """
+            v = (appt_code, data['patient_id'], data['doctor_id'], data.get('receptionist_id'),data['appointment_date'], data['time_slot_id'],
                  data['start_time'], data['end_time'], data['appointment_type_id'], data['concern'])
             cursor.execute(q, v)
 
