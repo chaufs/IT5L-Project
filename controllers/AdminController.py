@@ -328,7 +328,7 @@ class AdminController:
         status = self.view.combo_appt_status_filter.currentText().upper()
 
         for r in range(self.view.table_appointments.rowCount()):
-            item = self.view.table_appointments.item(r, 6)
+            item = self.view.table_appointments.item(r, 7)
 
             self.view.table_appointments.setRowHidden(r, status != "ALL STATUS" and item.text() != status)
 
